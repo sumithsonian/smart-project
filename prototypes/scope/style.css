@@ -1,0 +1,64 @@
+:root { --bg: #bfe0d2; --ink: #16302b; --card: #fff; --soft: #e6f3ed; --muted: #4c645e; --bad: #c5321c; --ok: #08704a; --tech: #2f6fd0; --look: #d8447f; --text: #b06a00; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.55 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Noto Sans JP', sans-serif; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+h1 { font-size: clamp(28px, 5vw, 42px); font-weight: 900; line-height: 1.25; }
+h2 { font-size: 20px; font-weight: 900; } h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.small { font-size: 14px; color: var(--muted); }
+button { font: inherit; font-weight: 700; color: inherit; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; min-height: 44px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
+button:hover { background: var(--soft); }
+button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+:focus-visible { outline: 3px solid #1557d6; outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: auto; padding: 20px 20px 48px; display: grid; gap: 18px; }
+.lead { font-size: 18px; margin-top: 4px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+.flow li { padding: 3px 12px; border-radius: 99px; border: 2px solid var(--ink); opacity: .55; }
+.flow .now { background: var(--ink); color: #fff; opacity: 1; }
+.clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.clients button { text-align: left; padding: 10px 14px; }
+.clients button span { display: block; font-weight: 500; font-size: 14px; }
+
+.gauges { position: sticky; top: 0; z-index: 3; background: var(--ink); color: #fff; border-radius: 16px; padding: 10px 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.gauge b { font-size: 24px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.gauge p { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.track { height: 10px; border-radius: 9px; background: #48625c; overflow: hidden; }
+.track i { display: block; height: 100%; background: #7fe0b5; border-radius: 9px; transition: width .2s; }
+.over b { color: #ffb3a3; } .over .track i { background: #ff7a5e; }
+
+.table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.list { display: grid; gap: 14px; } .list ul { display: grid; gap: 8px; margin-top: 6px; }
+.req { background: var(--card); border-radius: 14px; border: 2px solid transparent; border-left: 8px solid var(--kind); overflow: hidden; }
+.req.on { border-color: var(--kind); }
+.req > button { width: 100%; border: 0; border-radius: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px 12px; }
+.req > button:hover { background: var(--soft); } .req > button[aria-pressed='true'] { color: inherit; }
+.check { width: 24px; height: 24px; flex: none; border: 2px solid var(--ink); border-radius: 7px; display: grid; place-items: center; font-size: 16px; line-height: 1; }
+.on .check { background: var(--kind); color: #fff; }
+.req .nm { flex: 1; } .must { font-size: 13px; color: var(--bad); margin-left: 6px; white-space: nowrap; }
+.nums { display: flex; gap: 10px; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ways { padding: 2px 12px 12px; } .ways div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+.ways button { padding: 4px 6px; line-height: 1.3; font-size: 15px; } .ways button span { display: block; font-size: 13px; font-weight: 500; }
+
+.side { display: grid; gap: 16px; position: sticky; top: 76px; }
+.browser { background: #fff; border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; }
+.chrome { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--ink); color: #fff; font-size: 14px; }
+.chrome i { width: 10px; height: 10px; border-radius: 50%; background: #ff7a5e; } .chrome i + i { background: #ffd35c; } .chrome i + i + i { background: #7fe0b5; margin-right: 8px; }
+.site { padding: 12px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 66px; gap: 8px; }
+.part { border-radius: 10px; background: color-mix(in srgb, var(--kind) 16%, white); color: var(--kind); font-weight: 900; font-size: 14px; line-height: 1.25; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px; text-align: center; }
+.part svg { width: 30px; height: 30px; }
+.part.wide { grid-column: span 2; } .part.tall { grid-row: span 2; } .part.tall svg { width: 54px; height: 54px; }
+.part.empty { background: none; border: 2px dashed #a9bdb6; color: #5d746d; font-weight: 500; } .part.empty svg { display: none; }
+.part.rough { transform: rotate(-3deg); border: 2px dashed var(--bad); background: #fff3ef; }
+.people { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.people li { background: var(--card); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+.people li b { display: block; font-size: 14px; } .people li.done { background: #d6f5e4; }
+.people .st { font-weight: 700; font-size: 14px; color: var(--muted); } .done .st { color: var(--ok); }
+.verdict { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 12px 16px; }
+.verdict.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+@media (max-width: 860px) {
+  .wrap { padding: 14px 12px 32px; gap: 14px; } .table { grid-template-columns: minmax(0, 1fr); }
+  .clients { grid-template-columns: minmax(0, 1fr); } .side { position: static; order: -1; }
+  .gauges { grid-template-columns: 1fr 1fr; gap: 6px 16px; padding: 8px 14px; margin: 0 -4px; } .gauge b { font-size: 18px; } .track { height: 6px; }
+  .site { grid-auto-rows: 58px; padding: 10px; gap: 6px; } .part { font-size: 13px; }
+}
+@media (max-width: 480px) { .people { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) { .part.new { animation: pop .25s ease-out; } @keyframes pop { from { transform: scale(.7); opacity: 0; } } }
