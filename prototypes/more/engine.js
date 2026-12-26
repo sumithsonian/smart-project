@@ -5,50 +5,69 @@
 export const CONFIG = {
   weeks: 6,
   coins: 3,
-  /** 初期要望の枚数。 */
-  initial: 8,
+  /** 同じ種類が setSize 枚そろうと、setJoy の喜びが加わる。 */
+  setSize: 3,
+  setJoy: 12,
+  /** 何週先まで、要望の中身が分かるか。それより先は種類だけ分かる。 */
+  ahead: 2,
   /** 約束した要件を外したときの喜び。 */
   brokenPromise: -1,
   /** 粗い仕事の数ごとの喜び（重なるほど目立つ）。 */
-  rough: [0, -1, -3, -6, -10],
-  goal: 34,
+  rough: [0, -3, -7, -12, -18, -25, -33, -42, -52],
+  goal: 39,
 }
+
+/**
+ * 案件ごとの種。自動プレイで選んだもの。どれも、目先の喜びだけで選ぶ遊び方や、
+ * 種類を決めて集めるだけの遊び方では目標に届かず、先を読む遊び方なら届く。
+ */
+export const CASES = [394, 358, 353, 286, 360, 86, 283, 276, 267, 59]
 
 /** 担当。parts はこの順に、必要な週数を並べる。 */
 export const ROLES = [
-  { id: 'design', role: 'デザイナー', name: '星野' },
-  { id: 'code', role: 'エンジニア', name: '工藤' },
-  { id: 'write', role: 'ライター', name: '森' },
+  { id: 'design', short: 'デ', role: 'デザイナー', name: '星野' },
+  { id: 'code', short: 'エ', role: 'エンジニア', name: '工藤' },
+  { id: 'write', short: 'ラ', role: 'ライター', name: '森' },
 ]
 
-/** 初期要望。 */
+/** 種類。同じ種類が setSize 枚そろって公開されると、setJoy の喜びが加わる。 */
+export const KINDS = {
+  book: '予約',
+  food: '料理',
+  tale: '物語',
+  help: '案内',
+}
+
+/** 初めの要望。種類ごとに2つずつ選ばれる。 */
 export const FIRST = [
-  { id: 'booking', name: 'ネット予約', parts: [1, 3, 0], joy: 6 },
-  { id: 'mobile', name: 'スマホ対応', parts: [2, 1, 0], joy: 5 },
-  { id: 'photo', name: '料理の写真', parts: [2, 0, 1], joy: 5 },
-  { id: 'story', name: 'シェフの物語', parts: [0, 0, 2], joy: 3 },
-  { id: 'seats', name: '空席の表示', parts: [1, 2, 0], joy: 4 },
-  { id: 'menu', name: 'メニュー紹介', parts: [1, 0, 2], joy: 5 },
-  { id: 'review', name: '口コミ', parts: [0, 1, 1], joy: 3 },
-  { id: 'lang', name: '英語ページ', parts: [0, 1, 2], joy: 5 },
-  { id: 'logo', name: '新しいロゴ', parts: [2, 0, 0], joy: 3 },
-  { id: 'faq', name: 'よくある質問', parts: [0, 0, 1], joy: 1 },
+  { id: 'booking', kind: 'book', name: 'ネット予約', parts: [1, 3, 0], joy: 3 },
+  { id: 'seats', kind: 'book', name: '空席の表', parts: [1, 2, 0], joy: 2 },
+  { id: 'days', kind: 'book', name: '営業日の表', parts: [0, 1, 1], joy: 1 },
+  { id: 'photo', kind: 'food', name: '料理の写真', parts: [2, 0, 1], joy: 3 },
+  { id: 'menu', kind: 'food', name: 'メニュー表', parts: [1, 0, 2], joy: 2 },
+  { id: 'drink', kind: 'food', name: 'お酒の紹介', parts: [1, 0, 1], joy: 1 },
+  { id: 'story', kind: 'tale', name: 'シェフの話', parts: [0, 0, 2], joy: 1 },
+  { id: 'logo', kind: 'tale', name: '新しいロゴ', parts: [3, 0, 0], joy: 2 },
+  { id: 'room', kind: 'tale', name: '店内めぐり', parts: [2, 1, 0], joy: 2 },
+  { id: 'mobile', kind: 'help', name: 'スマホ対応', parts: [1, 2, 0], joy: 3 },
+  { id: 'lang', kind: 'help', name: '英語ページ', parts: [0, 1, 2], joy: 2 },
+  { id: 'faq', kind: 'help', name: 'Q&A', parts: [0, 1, 1], joy: 1 },
 ]
-/** 必ず初期要望に入るもの（追加要望や個人の目標につながる）。 */
-const ALWAYS = ['booking', 'photo', 'story', 'mobile']
 
-/** 追加の要望。needs があれば、その要望が計画か完成にあるときだけ意味がある。 */
+/** 追加の要望。5週目に届いても作れるよう、1人あたり2週まで。 */
 export const LATER = [
-  { id: 'movie', name: '厨房の動画', parts: [2, 0, 1], joy: 7, quote: '厨房の様子、動画で見せられないかな。絶対おいしそうに見えるよ' },
-  { id: 'takeout', name: 'お持ち帰り注文', parts: [1, 2, 0], joy: 7, quote: 'お持ち帰りもネットで頼めたら、みんな喜ぶと思うんだ' },
-  { id: 'tv', name: 'テレビ特集', parts: [1, 0, 2], joy: 7, quote: '来月、テレビの取材が来ることになった！特集ページ、作れる？' },
-  { id: 'season', name: '季節のコース', parts: [1, 0, 1], joy: 3, quote: '春のコースを始めるんだ。サイトでも目立たせたいなあ' },
-  { id: 'gift', name: 'ギフト券', parts: [1, 1, 0], joy: 3, quote: 'お食事券を贈りたいって、お客さんに言われてね' },
-  { id: 'map', name: '行き方の地図', parts: [1, 0, 0], joy: 1, quote: '駅から迷う人が多くてさ。地図、あると助かるな' },
-  { id: 'line', name: 'LINEで予約', parts: [0, 2, 0], joy: 5, needs: 'booking', quote: '予約、LINEでもできるようにならない？若い人はみんなLINEだって' },
-  { id: 'party', name: '宴会の予約', parts: [0, 1, 1], joy: 3, needs: 'booking', quote: '予約のついでに、宴会の相談も受けられたら最高だね' },
-  { id: 'allphoto', name: '全メニューの写真', parts: [2, 0, 0], joy: 4, needs: 'photo', quote: '写真、すごくいいね！いっそ全部の料理を撮ろうよ' },
-  { id: 'voice', name: 'シェフの動画日記', parts: [1, 0, 1], joy: 3, needs: 'story', quote: 'シェフの話が好評でね。動画の日記も、どうだろう' },
+  { id: 'line', kind: 'book', name: 'LINE予約', parts: [0, 2, 1], joy: 2, quote: '若い人はみんなLINEだって。LINEで予約できない？' },
+  { id: 'party', kind: 'book', name: '宴会の相談', parts: [1, 1, 1], joy: 2, quote: '宴会の相談も、サイトで受けられたら最高だね' },
+  { id: 'takeout', kind: 'book', name: 'お持ち帰り', parts: [1, 2, 0], joy: 3, quote: 'お持ち帰りもネットで頼めたら、喜ばれると思うんだ' },
+  { id: 'movie', kind: 'food', name: '厨房の動画', parts: [2, 1, 0], joy: 3, quote: '厨房の動画、のせられないかな。絶対おいしそうだよ' },
+  { id: 'allphoto', kind: 'food', name: '全品の写真', parts: [2, 0, 1], joy: 2, quote: 'いっそ、全部の料理を写真で見せようよ' },
+  { id: 'season', kind: 'food', name: '季節コース', parts: [1, 0, 1], joy: 1, quote: '春のコースを始めるんだ。サイトでも目立たせたいなあ' },
+  { id: 'tv', kind: 'tale', name: 'テレビ特集', parts: [1, 0, 2], joy: 3, quote: 'テレビの取材が来ることになった！特集ページ、作れる？' },
+  { id: 'voice', kind: 'tale', name: '動画の日記', parts: [1, 1, 1], joy: 2, quote: '動画で日記をつけてみたいんだ。どうだろう' },
+  { id: 'letter', kind: 'tale', name: '生産者紹介', parts: [0, 1, 2], joy: 2, quote: '野菜を作ってくれる人たちも、紹介したいな' },
+  { id: 'map', kind: 'help', name: '行き方地図', parts: [2, 0, 0], joy: 1, quote: '駅から迷う人が多くてさ。地図、あると助かるな' },
+  { id: 'kids', kind: 'help', name: '子ども連れ', parts: [1, 0, 1], joy: 1, quote: '子ども連れでも大丈夫って、伝えられないかな' },
+  { id: 'chat', kind: 'help', name: 'チャット', parts: [0, 2, 1], joy: 3, quote: '質問にすぐ答えるチャット、うちにも置ける？' },
 ]
 const ALL = Object.fromEntries([...FIRST, ...LATER].map((card) => [card.id, card]))
 export const cardOf = (id) => ALL[id]
@@ -56,15 +75,15 @@ export const cardOf = (id) => ALL[id]
 /** 個人の目標。state（終了後）から、かなったかを決める。 */
 export const WISHES = {
   design: [
-    { id: 'fine', text: '写真か動画を、粗くせずに公開したい', done: (s) => ['photo', 'movie', 'allphoto'].some((id) => s.cards[id]?.status === 'done' && s.cards[id].way !== 'rough') },
-    { id: 'pride', text: '粗い仕事を、1つも世に出したくない', done: (s) => !list(s, 'done').some((card) => card.way === 'rough') },
+    { id: 'food', text: '料理の札を、粗くせず2つ出したい', done: (s) => list(s, 'done').filter((card) => cardOf(card.id).kind === 'food' && card.way !== 'rough').length >= 2 },
+    { id: 'pride', text: '粗い仕事を、1つも出したくない', done: (s) => !list(s, 'done').some((card) => card.way === 'rough') },
   ],
   code: [
-    { id: 'waste', text: '作りかけを、一度も捨てたくない', done: (s) => s.wasted.every((row) => row.every((id) => !id)) },
+    { id: 'waste', text: '作りかけを、捨てたくない', done: (s) => s.wasted.every((row) => row.every((id) => !id)) },
     { id: 'study', text: '1週は手を空けて、勉強したい', done: (s) => s.done[1].includes(null) },
   ],
   write: [
-    { id: 'story', text: 'シェフの物語を、必ずのせたい', done: (s) => s.cards.story?.status === 'done' },
+    { id: 'tale', text: '物語の札を、2つ出したい', done: (s) => list(s, 'done').filter((card) => cardOf(card.id).kind === 'tale').length >= 2 },
     { id: 'promise', text: '約束を、1つも破りたくない', done: (s) => !s.broken },
   ],
   direct: [
@@ -96,6 +115,8 @@ export function createGame({ seed }) {
   const state = {
     rng: seed >>> 0, step: 'define', week: 0, coins: CONFIG.coins, broken: 0,
     first: [], request: null, answer: null, seen: [],
+    /** queue[i] は、i+1週目に届く要望。画面に出してよい範囲は forecast で決まる。 */
+    queue: [],
     /** order は作る順。cards は計画に入ったことがある要望。 */
     order: [], cards: {},
     /** done[担当][週] は、その週に作ったもの。wasted は、そのうち捨てたもの。 */
@@ -103,9 +124,12 @@ export function createGame({ seed }) {
     wishes: {},
   }
   for (let i = 0; i < 5; i++) random(state)
-  const others = shuffle(state, FIRST.map((card) => card.id).filter((id) => !ALWAYS.includes(id)))
-  const chosen = [...ALWAYS, ...others.slice(0, CONFIG.initial - ALWAYS.length)]
+  const chosen = Object.keys(KINDS).flatMap((kind) => shuffle(state, FIRST.filter((card) => card.kind === kind)).slice(0, 2).map((card) => card.id))
   state.first = FIRST.map((card) => card.id).filter((id) => chosen.includes(id))
+  // 同じ種類は2つまで届く
+  for (const card of shuffle(state, LATER)) {
+    if (state.queue.length < CONFIG.weeks - 1 && state.queue.filter((id) => cardOf(id).kind === card.kind).length < 2) state.queue.push(card.id)
+  }
   for (const role of Object.keys(WISHES)) state.wishes[role] = random(state) < 0.5 ? 0 : 1
   return state
 }
@@ -121,26 +145,25 @@ function addCard(state, id, promised) {
   state.cards[id] = { id, promised, status: 'plan', way: null, left: [...cardOf(id).parts], worked: [0, 0, 0] }
   state.order = [...state.order.filter((other) => other !== id), id]
 }
-const supported = (state, id) => {
-  const { needs } = cardOf(id)
-  return !needs || ['plan', 'done'].includes(state.cards[needs]?.status)
+/**
+ * その担当の仕事を1週短くできるか。外注は1週の仕事もまるごと任せられる。
+ * 粗く作るときは作業をなくせないので、2週以上の仕事だけ。
+ */
+export function canShorten(card, way, role) {
+  return card.left[role] > 0 && (way === 'coin' || card.left[role] + card.worked[role] >= 2)
 }
 
-/** 粗く作る、外注する、のどちらも、いちばん長く残っている担当の仕事を1週減らす。 */
-export function shortenRole(card, way) {
-  const min = way === 'rough' ? 2 : 1
-  const best = Math.max(...card.left)
-  // 粗く作るときは、作業をまるごと消すことはできない
-  const role = card.left.indexOf(best)
-  return best > 0 && best + card.worked[role] >= min ? role : null
+/** 種類ごとの枚数（予定も含む）。 */
+export function setCounts(cards) {
+  return Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, cards.filter((card) => cardOf(card.id).kind === kind).length]))
 }
-
 export function joyParts(state) {
   const cards = [...finished(state), ...planned(state)]
   const roughCount = cards.filter((card) => card.way === 'rough').length
   return {
     made: finished(state).reduce((sum, card) => sum + cardOf(card.id).joy, 0),
     coming: planned(state).reduce((sum, card) => sum + cardOf(card.id).joy, 0),
+    sets: Object.values(setCounts(cards)).filter((count) => count >= CONFIG.setSize).length * CONFIG.setJoy,
     rough: CONFIG.rough[Math.min(roughCount, CONFIG.rough.length - 1)],
     broken: state.broken ? state.broken * CONFIG.brokenPromise : 0,
   }
@@ -152,16 +175,19 @@ function drop(state, id) {
   card.status = 'dropped'
   if (card.promised) state.broken += 1
   state.done.forEach((weeks, role) => weeks.forEach((made, week) => { if (made === id) state.wasted[role][week] = id }))
-  // 土台がなくなった追加要望も、一緒に外れる
-  for (const other of planned(state)) if (cardOf(other.id).needs === id) drop(state, other.id)
 }
 
 function drawRequest(state) {
   state.answer = null
-  const room = weeksLeft(state)
-  const options = LATER.filter((card) => !state.seen.includes(card.id) && supported(state, card.id) && Math.max(...card.parts) <= room)
-  state.request = options.length && state.week < CONFIG.weeks ? shuffle(state, options)[0].id : null
+  state.request = state.queue[state.week - 1] ?? null
   if (state.request) state.seen.push(state.request)
+}
+
+/** これから届く要望。近いものは中身まで、遠いものは種類だけ分かる。 */
+export function forecast(state) {
+  return state.queue.map((id, i) => ({ week: i + 1, id, kind: cardOf(id).kind }))
+    .filter((item) => item.week > state.week)
+    .map((item) => (item.week <= state.week + CONFIG.ahead ? item : { ...item, id: null }))
 }
 
 export function applyAction(previous, action) {
@@ -188,7 +214,6 @@ export function applyAction(previous, action) {
     }
     case 'ACCEPT': {
       if (state.step !== 'week' || !state.request || state.answer) return wrong
-      if (!supported(state, state.request)) return { error: '元になる要望が、もう計画にありません。' }
       addCard(state, state.request, false)
       state.answer = 'accept'
       return state
@@ -205,14 +230,13 @@ export function applyAction(previous, action) {
     }
     case 'SHORTEN': {
       if (state.step !== 'week' || card?.status !== 'plan' || card.way || !['rough', 'coin'].includes(action.way)) return wrong
-      const role = shortenRole(card, action.way)
-      if (role === null) return { error: 'これ以上は短くできません。' }
+      if (!canShorten(card, action.way, action.role)) return { error: 'これ以上は短くできません。' }
       if (action.way === 'coin') {
         if (state.coins < 1) return { error: 'コインがありません。' }
         state.coins -= 1
       }
       card.way = action.way
-      card.left[role] -= 1
+      card.left[action.role] -= 1
       if (card.left.every((weeks) => weeks === 0)) card.status = 'done'
       return state
     }

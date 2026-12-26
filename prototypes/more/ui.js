@@ -1,11 +1,14 @@
-/* global document, window, crypto */
-import { CONFIG, ROLES, WISHES, applyAction, cardOf, createGame, finished, joy, joyParts, overflow, planned, result, shortenRole } from './engine.js'
+/* global document, window, localStorage */
+import { CASES, CONFIG, KINDS, ROLES, WISHES, applyAction, canShorten, cardOf, createGame, finished, forecast, joy, joyParts, overflow, planned, result, setCounts } from './engine.js'
 
 const app = document.getElementById('app')
 let game = null
-let ui = { seed: 0, selected: null, weekStart: null, error: '' }
+let ui = { at: 0, selected: null, role: 0, weekStart: null, note: '' }
+let cleared = []
+try { cleared = JSON.parse(localStorage.getItem('more-cleared') ?? '[]') } catch { /* 保存できない環境では、記録なしで遊ぶ */ }
 
-const COLORS = { booking: '#9fc9ff', mobile: '#ffc48a', photo: '#ffb0c4', story: '#cdb8f5', seats: '#9fe3df', menu: '#f3dc6b', review: '#b9e08c', lang: '#c5cbd8', logo: '#ffa99a', faq: '#dcc7a6', movie: '#ff9fb0', takeout: '#8fdcb4', tv: '#ffd257', season: '#ffc0e0', gift: '#b7d1ff', map: '#c9e6a3', line: '#7fdc8c', party: '#e7b6ff', allphoto: '#ffcba8', voice: '#b3bdf7' }
+const KIND_COLOR = { book: '#9fcbff', food: '#ffb3a0', tale: '#d3bcf7', help: '#a8e0a0' }
+const color = (id) => KIND_COLOR[cardOf(id).kind]
 const ART = {
   booking: '<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 13h24M11 3v6M21 3v6M11 21l4 3 7-7"/>',
   mobile: '<rect x="9" y="3" width="14" height="26" rx="3"/><path d="M15 25h2"/>',
@@ -13,7 +16,6 @@ const ART = {
   story: '<path d="M9 18c-6 0-6-8 0-8 1-7 13-7 14 0 6 0 6 8 0 8v9H9zM9 23h14"/>',
   seats: '<path d="M8 4v14h14M10 18v9M22 18v9M8 12h9"/>',
   menu: '<path d="M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2zM16 8v19"/>',
-  review: '<path d="M4 6h24v16H15l-6 6v-6H4zM11 14h.1M16 14h.1M21 14h.1"/>',
   lang: '<circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4c7 7 7 17 0 24M16 4c-7 7-7 17 0 24"/>',
   logo: '<path d="M16 3l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z"/>',
   faq: '<circle cx="16" cy="16" r="12"/><path d="M12 13c0-6 9-5 8 0-1 3-4 3-4 6M16 23h.1"/>',
@@ -21,12 +23,17 @@ const ART = {
   takeout: '<path d="M6 11h20l-2 17H8zM11 11c0-9 10-9 10 0"/>',
   tv: '<rect x="3" y="10" width="26" height="17" rx="3"/><path d="M10 3l6 7 6-7"/>',
   season: '<circle cx="16" cy="16" r="3"/><path d="M16 13c-5-9 5-9 0 0M19 15c9-5 9 5 0 1M18 19c5 9-6 9-3 0M13 17c-9 4-9-7 0-2"/>',
-  gift: '<rect x="4" y="12" width="24" height="16" rx="2"/><path d="M16 12v16M4 18h24M16 12C6 12 9 2 16 12 23 2 26 12 16 12"/>',
   map: '<path d="M16 29C8 20 6 16 6 12a10 10 0 0120 0c0 4-2 8-10 17z"/><circle cx="16" cy="12" r="3"/>',
   line: '<path d="M16 5c18 0 15 18 0 23v-5C-1 23 1 5 16 5zM11 14h.1M16 14h.1M21 14h.1"/>',
   party: '<path d="M7 4h7v7c0 6-7 6-7 0zM18 8h7v7c0 6-7 6-7 0zM10 16v9M7 25h7M21 20v8M18 28h7"/>',
   allphoto: '<path d="M4 10h6l2-4h8l2 4h6v17H4z"/><circle cx="16" cy="18" r="5"/>',
   voice: '<rect x="12" y="3" width="8" height="16" rx="4"/><path d="M6 15c0 13 20 13 20 0M16 25v4"/>',
+  days: '<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 13h24M11 3v6M21 3v6M10 18h.1M16 18h.1M22 18h.1M10 23h.1M16 23h.1"/>',
+  drink: '<path d="M8 4h16c0 9-3 13-8 13S8 13 8 4zM16 17v10M10 28h12"/>',
+  room: '<path d="M4 14L16 4l12 10v14H4zM12 28v-9h8v9"/>',
+  letter: '<path d="M16 28V14M16 18c-9 0-10-6-10-9 6 0 10 3 10 9zM16 15c0-6 4-9 10-9 0 5-2 9-10 9"/>',
+  kids: '<circle cx="11" cy="8" r="4"/><path d="M11 12v9M6 16h10M11 21l-4 7M11 21l4 7"/><circle cx="23" cy="15" r="3"/><path d="M23 18v5M20 28l3-5 3 5"/>',
+  chat: '<path d="M4 6h24v16H15l-6 6v-6H4zM11 14h.1M16 14h.1M21 14h.1"/>',
 }
 const icon = (id) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[id]}</svg>`
 const HAIR = {
@@ -41,10 +48,47 @@ function face(id, mood = 'flat') {
   const mouth = { flat: 'M26 45h12', happy: 'M23 42q9 10 18 0', sad: 'M24 48q8-8 16 0' }[mood]
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="33" r="21" fill="#ffe3c7" stroke="#20242e" stroke-width="2.5"/><g fill="${color}" stroke="#20242e" stroke-width="2.5" stroke-linejoin="round">${hair}</g><circle cx="24" cy="33" r="2.5"/><circle cx="40" cy="33" r="2.5"/><path d="${mouth}" fill="none" stroke="#20242e" stroke-width="2.5" stroke-linecap="round"/></svg>`
 }
-const button = (act, label, { data = {}, cls = '', disabled = false, pressed } = {}) => `<button type="button" class="${cls}" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${v}"`).join(' ')} ${pressed === undefined ? '' : `aria-pressed="${pressed}"`} ${disabled ? 'disabled' : ''}>${label}</button>`
-const need = (parts, color = '') => `<span class="need" ${color ? `style="--c:${color}"` : ''}>${parts.map((n, i) => (n ? `<span>${ROLES[i].role}${'<i></i>'.repeat(n)}</span>` : '')).join('')}</span>`
+const button = (act, label, { data = {}, cls = '', disabled = false } = {}) => `<button type="button" class="${cls}" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${v}"`).join(' ')} ${disabled ? 'disabled' : ''}>${label}</button>`
+/** 必要な週数。どの担当の列かは、予定表の印と同じ文字で示す。 */
+const need = (parts) => `<span class="need">${parts.map((n, i) => (n ? `<span aria-label="${ROLES[i].role}${n}週"><i>${ROLES[i].short}</i>${n}</span>` : '')).join('')}</span>`
 const heart = (id) => `<span class="heart">♥${cardOf(id).joy}</span>`
 const wishText = (role) => WISHES[role][game.wishes[role]].text
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0')
+const lateText = (state) => overflow(state).map((n, i) => (n ? `${ROLES[i].role}が${n}週` : '')).filter(Boolean).join('、')
+/** 操作したら喜びがどう変わるか。 */
+function change(action) {
+  const next = applyAction(game, action)
+  return next.error ? null : joy(next) - joy(game)
+}
+
+function header() {
+  const now = joy(game)
+  const max = CONFIG.goal * 1.25
+  return `<header class="head"><div class="joy"><p><span><span class="case">案件${ui.at + 1}：</span>お客さんの喜び</span><b class="${now >= CONFIG.goal && !lateText(game) ? 'yes' : ''}">♥${now} / 目標${CONFIG.goal}</b></p>
+    <div class="meter"><i style="width:${Math.max(0, Math.min(100, now / max * 100))}%"></i><u style="left:${CONFIG.goal / max * 100}%"></u></div></div>
+    <div class="coins" role="img" aria-label="外注のコイン、残り${game.coins}枚">外注${Array.from({ length: CONFIG.coins }, (_, i) => `<span class="coin ${i < game.coins ? '' : 'used'}"></span>`).join('')}</div></header>`
+}
+
+/** 種類ごとの進み。初めは、その下に選べる札も並ぶ。 */
+function kinds() {
+  const counts = setCounts([...finished(game), ...planned(game)])
+  const define = game.step === 'define'
+  return `<section class="kinds ${define ? 'define' : ''}" aria-label="種類のそろい方">${Object.entries(KINDS).map(([kind, name]) => {
+    const n = counts[kind]
+    const full = n >= CONFIG.setSize
+    const picks = define ? game.first.filter((id) => cardOf(id).kind === kind).map((id) => {
+      const on = Boolean(game.cards[id])
+      return `<button type="button" class="pick" data-act="toggle" data-id="${id}" aria-pressed="${on}"><span class="top">${on ? '<b>✓</b>' : icon(id)}${heart(id)}</span><b>${cardOf(id).name}</b>${need(cardOf(id).parts)}</button>`
+    }).join('') : ''
+    return `<div class="kind" style="--c:${KIND_COLOR[kind]}"><p class="chip ${full ? 'full' : ''}"><b>${name}</b><span>${full ? `♥+${CONFIG.setJoy}` : `${n}/${CONFIG.setSize}`}</span></p>${picks}</div>`
+  }).join('')}</section>`
+}
+
+function coming() {
+  const items = forecast(game)
+  if (!items.length || game.step === 'end') return ''
+  return `<section class="coming"><h2>このあと来る要望</h2><ol>${items.map(({ week, id, kind }) => `<li style="--c:${KIND_COLOR[kind]}" class="${id ? '' : 'far'}"><span class="when">${week}週目${id ? ` ${heart(id)}` : ''}</span>${id ? `<b>${cardOf(id).name}</b><span class="line">${need(cardOf(id).parts)}</span>` : `<b>${KINDS[kind]}</b><span class="line" aria-label="中身はまだ分からない">？？</span>`}</li>`).join('')}</ol></section>`
+}
 
 /** 担当1人ぶんの予定を、続いた週ごとの札にまとめる。 */
 function lane(role) {
@@ -63,143 +107,125 @@ function board() {
   const columns = Math.max(CONFIG.weeks, ...lanes.map((item) => item.length))
   const heads = Array.from({ length: columns }, (_, i) => `<div class="wk ${i >= CONFIG.weeks ? 'out' : game.step === 'week' && i + 1 === game.week ? 'now' : i + 1 < game.week ? 'past' : ''}">${i >= CONFIG.weeks ? '超過' : `${i + 1}週`}</div>`).join('')
   const rows = lanes.map((item, role) => {
-    const { id, role: title, name } = ROLES[role]
+    const { id, role: title, short } = ROLES[role]
     const slots = Array.from({ length: columns - item.length }, (_, i) => item.length + i).map((at) => `<div class="slot ${at >= CONFIG.weeks ? 'none' : ''}"></div>`).join('')
     const blocks = item.groups.map((g) => {
       if (!g.id) return '<div class="slot past" title="手が空いた週"></div>'
       const card = game.cards[g.id]
-      const cls = ['block', g.size > 1 ? 'wide' : '', g.past ? 'past' : '', g.waste ? 'waste' : '', card.way === 'rough' ? 'rough' : '', ui.selected === g.id ? 'sel' : '', g.at + g.size > CONFIG.weeks ? 'over' : ''].join(' ')
-      return `<button type="button" class="${cls}" style="--c:${COLORS[g.id]};grid-column:span ${g.size}" data-act="select" data-id="${g.id}" data-at="${role}-${g.at}" aria-label="${title}、${cardOf(g.id).name}、${g.size}週${g.waste ? '、捨てた作業' : g.past ? '、済み' : ''}">${icon(g.id)}<span>${cardOf(g.id).name}</span></button>`
+      const cls = ['block', g.size > 1 ? 'wide' : '', g.past ? 'past' : '', g.waste ? 'waste' : '', card.way === 'rough' ? 'rough' : '', ui.selected === g.id ? (ui.role === role ? 'sel' : 'mate') : '', g.at + g.size > CONFIG.weeks ? 'over' : ''].join(' ')
+      return `<button type="button" class="${cls}" style="--c:${color(g.id)};grid-column:span ${g.size}" data-act="select" data-id="${g.id}" data-role="${role}" data-at="${g.at}" aria-label="${title}、${cardOf(g.id).name}、${g.size}週${g.waste ? '、捨てた作業' : g.past ? '、済み' : ''}">${icon(g.id)}<span>${cardOf(g.id).name}</span></button>`
     }).join('')
-    return `<div class="lane">${face(id)}<div><b>${title} ${name}</b><p class="small">${wishText(id)}</p></div></div>${blocks}${slots}`
+    return `<div class="lane ${item.length > CONFIG.weeks ? 'late' : ''}">${face(id)}<p><b><i>${short}</i>${title}</b><span>${game.step === 'define' ? '' : `「${wishText(id)}」`}</span></p></div>${blocks}${slots}`
   }).join('')
-  return `<section class="box plan"><h2>3人の予定表</h2>${game.step === 'end' ? '' : '<p class="small">札を押すと、その仕事をどうするか選べます。</p>'}<div class="grid" style="--cols:${columns}"><div class="corner"></div>${heads}${rows}</div></section>`
+  return `<section class="plan" aria-label="3人の予定表"><div class="grid" style="--cols:${columns}"><div class="corner">3人の予定表</div>${heads}${rows}</div></section>`
+}
+
+function client() {
+  const id = game.request
+  if (!id) return `<section class="client">${face('client', 'happy')}<div class="say"><blockquote>「いよいよ公開だね。楽しみだなあ」</blockquote><p class="small">最後の週は、新しい要望はありません。</p></div></section>`
+  const offer = `<div class="offer" style="--c:${color(id)}"><strong>${cardOf(id).name}</strong>${heart(id)}${need(cardOf(id).parts)}</div>`
+  return `<section class="client">${face('client', game.answer === 'decline' ? 'sad' : 'happy')}<div class="say"><blockquote>「${cardOf(id).quote}」</blockquote>${offer}</div></section>`
 }
 
 function panel() {
   const card = game.cards[ui.selected]
   if (!card || game.step === 'end') return ''
-  const info = cardOf(card.id)
-  const worked = card.worked.reduce((a, b) => a + b, 0)
   let acts = ''
   if (card.status === 'plan') {
-    acts = button('first', '先にやる', { data: { id: card.id } })
+    const { id } = card
     if (game.step === 'week') {
       if (!card.way) {
-        const coin = shortenRole(card, 'coin')
-        const rough = shortenRole(card, 'rough')
-        acts += button('shorten', `外注する（コイン1枚）${coin === null ? '' : `<small>${ROLES[coin].role} −1週</small>`}`, { data: { id: card.id, way: 'coin' }, disabled: coin === null || !game.coins })
-        acts += button('shorten', `粗く作る${rough === null ? '' : `<small>${ROLES[rough].role} −1週</small>`}`, { data: { id: card.id, way: 'rough' }, disabled: rough === null })
+        const { role } = ui
+        const { short } = ROLES[role]
+        const way = (name, label, cost, no) => {
+          const data = { id, way: name, role }
+          const diff = change({ type: 'SHORTEN', ...data })
+          return button('shorten', `${label}<small>${diff === null ? no : `${short}−1週、${cost(diff)}`}</small>`, { data, disabled: diff === null })
+        }
+        const gone = `${short}の仕事は済み`
+        acts += way('coin', '外注する', () => 'コイン1枚', card.left[role] ? 'コインがない' : gone)
+          + way('rough', '粗く作る', (diff) => `♥${signed(diff)}`, canShorten(card, 'coin', role) ? '1週の仕事は不可' : gone)
       }
-      acts += button('drop', '外す', { data: { id: card.id } })
-    } else acts += button('toggle', '約束から外す', { data: { id: card.id } })
+      acts += button('drop', `外す<small>♥${signed(change({ type: 'DROP', id }) ?? 0)}</small>`, { data: { id } })
+    } else acts += button('toggle', '約束から外す', { data: { id } })
+    acts += button('first', '先にやる<small>順番を前へ</small>', { data: { id } })
   }
-  const notes = [
-    card.promised && game.step === 'week' && card.status === 'plan' && '約束した要件なので、外すと喜びが1減ります。',
-    worked && card.status === 'plan' && `外すと、もう使った${worked}週がむだになります。`,
+  const worked = card.worked.reduce((a, b) => a + b, 0)
+  const notes = card.status === 'done' ? '完成しています。' : card.status === 'dropped' ? '外した要望です。' : [
     card.way === 'rough' && '粗く作る予定です。', card.way === 'coin' && '外注しています。',
-    card.status === 'done' && '完成しています。', card.status === 'dropped' && '外した要望です。',
+    worked && `外すと、使った${worked}週がむだになります。`,
   ].filter(Boolean).join('')
-  return `<div class="bar" style="background:${COLORS[card.id]}"><div><div><p class="big">${info.name} ${heart(card.id)}</p><p class="small">${notes}</p></div><div class="btns panel">${acts}${button('select', '閉じる', { data: { id: card.id } })}</div></div></div>`
+  return `<div class="bar" style="background:${color(card.id)}"><div><div class="title"><p class="big">${cardOf(card.id).name} ${heart(card.id)}${card.status === 'plan' && game.step === 'week' ? `<span class="who">${ROLES[ui.role].role}の仕事</span>` : ''}</p>${button('select', '閉じる', { data: { id: card.id } })}</div>${notes ? `<p class="small">${notes}</p>` : ''}<div class="btns panel">${acts}</div></div></div>`
+}
+function bar() {
+  const late = lateText(game)
+  let big, sub, btns
+  if (game.step === 'define') {
+    const none = !planned(game).length
+    big = none ? '上の札を押して、作るものを約束しよう' : late ? `${late}、はみ出した` : 'この約束で始める？'
+    sub = none ? `同じ色が3つで♥+${CONFIG.setJoy}。3つ目はあとから来る。` : late ? '札をもう一度押すと、外せます。' : ui.note || '空いた週は、あとから来る要望に使えます。'
+    btns = button('promise', 'これで約束する', { cls: 'main', disabled: Boolean(late) || none })
+  } else if (game.request && !game.answer) {
+    const next = applyAction(game, { type: 'ACCEPT' })
+    const over = lateText(next)
+    big = 'この要望、どうする？'
+    sub = ui.note || (over ? `受けると、${over}はみ出します。受けてから組み直せます。` : 'いまの空きに入ります。')
+    btns = button('decline', '断る<small>もう来ない</small>') + button('accept', `受ける<small>♥${signed(joy(next) - joy(game))}${over ? '、はみ出す' : ''}</small>`, { cls: 'main' })
+  } else {
+    big = late ? `${late}、はみ出した` : `${game.week}週目を進める？`
+    sub = (late ? '' : ui.note) || (late ? '赤い担当の札を押して、短くするか外す。' : '進めると、もう戻せません。')
+    const changed = ui.weekStart && JSON.stringify(ui.weekStart) !== JSON.stringify(game)
+    btns = (changed ? button('undo', '今週をやり直す') : '') + button('next', game.week === CONFIG.weeks ? '仕上げて公開する' : '1週進める', { cls: 'main', disabled: Boolean(late) })
+  }
+  return `<div class="bar"><div><div aria-live="polite"><p class="big ${late ? 'warn' : ''}">${big}</p><p class="small">${sub}</p></div><div class="btns">${btns}</div></div></div>`
 }
 
 function site() {
   const parts = [...finished(game), ...planned(game)]
-  if (!parts.length) return ''
-  return `<section class="box"><h2>お店のサイト</h2><p class="small">${game.step === 'end' ? '公開したものです。' : '色つきは完成、点線はこれから作る予定です。'}</p><div class="site">${parts.map((card) => `<div class="part ${card.status === 'done' ? '' : 'soon'} ${card.way === 'rough' ? 'crack' : ''}" style="--c:${COLORS[card.id]}">${icon(card.id)}${cardOf(card.id).name}</div>`).join('')}</div></section>`
+  return `<section class="box"><h2>公開したサイト</h2><div class="site">${parts.map((card) => `<div class="part ${card.way === 'rough' ? 'crack' : ''}" style="--c:${color(card.id)}">${icon(card.id)}${cardOf(card.id).name}</div>`).join('')}</div></section>`
 }
 function wishes() {
   const end = result(game)
-  const people = [...ROLES, { id: 'direct', role: 'ディレクター（あなた）', name: '' }]
-  return `<section class="box"><h2>${end ? '4人の目標' : 'あなたの目標'}</h2>${end ? '' : '<p class="small">個人の目標は、チームが目標に届いたときだけかないます。</p>'}<ul class="wishes">${people.filter((p) => end || p.id === 'direct').map((p) => {
-    const r = end?.wishes[p.id]
-    return `<li>${face(p.id, r ? (r.done ? 'happy' : 'sad') : 'flat')}<div><b>${p.role} ${p.name}</b>${wishText(p.id)}${r ? `<br><span class="${r.done ? 'yes' : 'no'}">${r.done ? 'かなった' : r.met ? 'できたのに、チームが届かなかった' : 'かなわなかった'}</span>` : ''}</div></li>`
+  const people = [...ROLES, { id: 'direct', role: 'あなた（ディレクター）' }]
+  return `<section class="box"><h2>4人の目標</h2><p class="small">チームが目標に届いたときだけ、かないます。</p><ul class="wishes">${people.map((p) => {
+    const r = end.wishes[p.id]
+    return `<li>${face(p.id, r.done ? 'happy' : 'sad')}<div><b>${p.role}</b>${wishText(p.id)}<br><span class="${r.done ? 'yes' : 'no'}">${r.done ? 'かなった' : r.met ? 'できたのに、チームが届かなかった' : 'かなわなかった'}</span></div></li>`
   }).join('')}</ul></section>`
 }
-
-function header() {
-  const p = joyParts(game)
-  const now = joy(game)
-  const max = CONFIG.goal * 1.2
-  const lost = -(p.rough + p.broken)
-  const made = Math.max(0, p.made - lost)
-  const coming = Math.max(0, now - made)
-  return `<header class="head"><h1>もう1つ、いいですか？</h1>
-    <div class="joy"><p><span>お客さんの喜び（予定どおりなら）</span><span>♥${now} / 目標${CONFIG.goal}</span></p><div class="meter"><i style="width:${Math.min(100, made / max * 100)}%"></i><i style="width:${Math.min(100, coming / max * 100)}%"></i><u style="left:${CONFIG.goal / max * 100}%"></u></div></div>
-    <div class="coins" role="img" aria-label="外注のコイン、残り${game.coins}枚">外注 ${Array.from({ length: CONFIG.coins }, (_, i) => `<span class="coin ${i < game.coins ? '' : 'used'}"></span>`).join('')}</div></header>`
-}
-
-function client() {
-  if (game.step === 'define') {
-    return `<section class="box client">${face('client')}<div class="say"><blockquote>「うちの店のサイトを作ってほしい。やりたいことは、いっぱいあるんだ」</blockquote><p>作ると約束するものを選んでください。選ばなかったものは、今回は見送りです。</p></div></section>`
-  }
-  const id = game.request
-  if (!id) return `<section class="box client">${face('client', 'happy')}<div class="say"><blockquote>「${game.week === CONFIG.weeks ? 'いよいよ来週公開だね。楽しみだなあ' : '順調かな？よろしく頼むよ'}」</blockquote><p>今週は、新しい要望はありません。</p></div></section>`
-  const info = cardOf(id)
-  const reply = { accept: '受けました。予定表に入っています。', decline: '今回は断りました。' }[game.answer]
-  return `<section class="box client">${face('client', game.answer === 'decline' ? 'sad' : 'happy')}<div class="say"><blockquote>「${info.quote}」</blockquote>
-    <div class="offer"><strong>${info.name}</strong>${heart(id)}${need(info.parts, COLORS[id])}</div>
-    ${reply ? `<p><b>${reply}</b></p>` : `<div class="acts">${button('accept', '受ける', { cls: 'main' })}${button('decline', '断る')}</div>`}</div></section>`
-}
-
-function define() {
-  return `<section><h2>初めの要望</h2><div class="cards">${game.first.map((id) => {
-    const on = Boolean(game.cards[id])
-    return `<button type="button" class="pick" data-act="toggle" data-id="${id}" aria-pressed="${on}" style="--c:${COLORS[id]}"><span class="top">${icon(id)}${heart(id)}</span><b>${cardOf(id).name}</b>${need(cardOf(id).parts, COLORS[id])}</button>`
-  }).join('')}</div></section>`
-}
-
 function endCard() {
   const r = result(game)
   const count = Object.values(r.wishes).filter((w) => w.done).length
   const p = joyParts(game)
+  const counts = setCounts(finished(game))
+  const names = (ids) => ids.map((id) => `「${cardOf(id).name}」`).join('')
+  const kindNames = (test) => Object.keys(KINDS).filter((k) => test(counts[k])).map((k) => `「${KINDS[k]}」`).join('')
+  const full = kindNames((n) => n >= CONFIG.setSize)
+  const short = kindNames((n) => n === CONFIG.setSize - 1)
+  const refused = game.seen.filter((id) => !game.cards[id])
   const waste = game.wasted.flat().filter(Boolean).length
   const idle = game.done.flat().filter((id) => id === null).length
-  const later = finished(game).filter((card) => !card.promised)
-  const refused = game.seen.filter((id) => !game.cards[id])
-  const names = (ids) => ids.map((id) => `「${cardOf(id).name}」`).join('')
   const look = [
-    `約束した${Object.values(game.cards).filter((c) => c.promised).length}件のうち、${game.broken ? `<b>${game.broken}件</b>を途中で外しました。` : 'すべてを守りました。'}`,
-    later.length ? `あとから来た要望は、${names(later.map((c) => c.id))}をかなえました。` : 'あとから来た要望は、1つもかなえませんでした。',
-    refused.length && `断ったのは、${names(refused)}です。`,
-    waste && `作りかけを外して、<b>${waste}週ぶん</b>の仕事がむだになりました。`,
-    `手が空いた週は、3人合わせて<b>${idle}週</b>でした。`,
-    p.rough && `粗い仕事が目について、喜びが${-p.rough}減りました。`,
+    `札の♥${p.made}${p.sets ? `、そろった♥${p.sets}` : ''}${p.rough ? `、粗い仕事で♥−${-p.rough}` : ''}${p.broken ? `、破った約束で♥−${-p.broken}` : ''}`,
+    full && `そろった種類：${full}`,
+    short && `あと1つでそろった種類：${short}`,
+    refused.length && `断った要望：${names(refused)}`,
+    `手が空いた週：3人合わせて${idle}週${waste ? `。むだになった仕事：${waste}週` : ''}`,
   ].filter(Boolean)
-  return `<section class="box end"><h1>${r.team ? count === 4 ? '全員が笑顔で公開！' : 'お客さんは大喜び！' : 'お客さんは、少し物足りなそうです'}</h1><p><b>♥${joy(game)}</b> / 目標${CONFIG.goal}。個人の目標がかなった人：${count}人</p>
-    <h2 style="margin-top:14px">ふり返り</h2><ul class="look">${look.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <div class="acts">${button('again', '新しい案件で遊ぶ', { cls: 'main' })}${button('retry', '同じ案件を、別の計画で')}</div></section>`
+  const lack = CONFIG.goal - joy(game)
+  const last = ui.at === CASES.length - 1
+  return `<section class="box end"><h1>${r.team ? count === 4 ? '全員が笑顔で公開！' : 'お客さんは大喜び！' : `あと♥${lack}で、大喜びだった`}</h1><p><b>♥${joy(game)}</b> / 目標${CONFIG.goal}${r.team ? `。個人の目標：4人中${count}人` : ''}</p>
+    <ul class="look">${look.map((x) => `<li>${x}</li>`).join('')}</ul>
+    <div class="acts">${r.team && !last ? button('go', '次の案件へ', { cls: 'main', data: { at: ui.at + 1 } }) : ''}${button('go', '同じ案件を、別の計画で', { cls: r.team ? '' : 'main', data: { at: ui.at } })}${button('home', '案件を選ぶ')}</div></section>`
 }
 
-function bar() {
-  const over = overflow(game)
-  const late = over.map((n, i) => (n ? `${ROLES[i].role}が${n}週` : '')).filter(Boolean).join('、')
-  let big, sub, btns
-  if (game.step === 'define') {
-    const free = ROLES.map((_, role) => CONFIG.weeks - planned(game).reduce((sum, card) => sum + card.left[role], 0))
-    big = late ? `${late}はみ出しています` : '何を約束して、どれだけ余裕を残しますか？'
-    sub = late ? '約束を減らしてください。' : `空き：${ROLES.map((r, i) => `${r.role}${free[i]}週`).join('、')}。このあと、要望は増えます。`
-    btns = button('promise', 'これで約束する', { cls: 'main', disabled: Boolean(late) || !planned(game).length })
-  } else {
-    const wait = game.request && !game.answer
-    big = wait ? '新しい要望に、どう返事しますか？' : late ? `${late}はみ出しています` : `${game.week}週目の予定が決まりました`
-    sub = wait ? '先に受けてから、予定表を見て組み直すこともできます。' : late ? '札を押して、外す、粗く作る、外注する、から選んでください。' : '進めると、今週の仕事は戻せません。'
-    const changed = ui.weekStart && JSON.stringify(ui.weekStart) !== JSON.stringify(game)
-    btns = (changed ? button('undo', '今週を決め直す') : '') + button('next', game.week === CONFIG.weeks ? '仕上げて公開する' : '今週を進める', { cls: 'main', disabled: Boolean(wait || late) })
-  }
-  return `<div class="bar"><div><div aria-live="polite"><p class="big ${late ? 'warn' : ''}">${big}</p><p class="small">${ui.error || sub}</p></div><div class="btns">${btns}</div></div></div>`
-}
-
-const startScreen = () => `<main class="wrap start"><div><h1>もう1つ、いいですか？</h1><p class="lead">6週間でお店のサイトを作ります。でも、お客さんの「やりたいこと」は、まだまだ増えます。</p></div>
-  <section class="box"><ul class="how">
-    <li><b>1</b><div><strong>約束する</strong>初めの要望から、作るものを決めます。詰めこむほど喜ばれますが、余裕がなくなります。</div></li>
-    <li><b>2</b><div><strong>要望が増える</strong>毎週のように、魅力的な要望が届きます。受けるなら、何を外すか、どこを粗く作るか、外注するかを決めます。</div></li>
-    <li><b>3</b><div><strong>公開する</strong>お客さんを喜ばせるのがチームの目標です。4人には、それぞれの目標もあります。</div></li></ul></section>
-  ${button('start', 'はじめる', { cls: 'main go' })}</main>`
+const startScreen = () => `<main class="start"><div class="hero">${face('client', 'happy')}<h1>もう1つ、いいですか？</h1></div>
+  <p class="lead">6週間でお店のサイトを作る。<br>お客さんの「やりたい」は、毎週ふえる。<br><b>何を約束して、何を断る？</b></p>
+  ${button('go', `案件${ui.at + 1}をはじめる`, { cls: 'main go', data: { at: ui.at } })}
+  <h2>案件を選ぶ</h2><div class="cases">${CASES.map((_, i) => button('go', `${i + 1}${cleared.includes(i) ? '<small>達成</small>' : ''}`, { data: { at: i }, cls: cleared.includes(i) ? 'ok' : '' })).join('')}</div></main>`
 
 function gameScreen() {
-  const end = game.step === 'end'
-  return `<main class="wrap">${header()}${end ? endCard() : client()}${board()}${game.step === 'define' ? define() : ''}<div class="cols">${site()}${wishes()}</div></main>${end ? '' : panel() || bar()}`
+  if (game.step === 'end') return `<main class="wrap done">${header()}${endCard()}${board()}<div class="cols">${wishes()}${site()}</div></main>`
+  return `<main class="wrap ${game.step}">${header()}${game.step === 'define' ? '' : client()}${kinds()}${coming()}${board()}</main>${panel() || bar()}`
 }
 function render() {
   const d = document.activeElement?.dataset
@@ -207,31 +233,54 @@ function render() {
   app.innerHTML = game ? gameScreen() : startScreen()
   if (focus) app.querySelector(focus)?.focus({ preventScroll: true })
 }
+/** 何が変わったかを、1行で伝える。 */
+function tell(before, after) {
+  const out = []
+  const was = setCounts([...finished(before), ...planned(before)])
+  const now = setCounts([...finished(after), ...planned(after)])
+  for (const kind of Object.keys(KINDS)) {
+    if (was[kind] < CONFIG.setSize && now[kind] >= CONFIG.setSize) out.push(`「${KINDS[kind]}」が3つ、♥+${CONFIG.setJoy}！`)
+    if (was[kind] >= CONFIG.setSize && now[kind] < CONFIG.setSize) out.push(`「${KINDS[kind]}」がそろわなくなった。`)
+  }
+  const paid = before.coins - after.coins
+  if (paid > 0) out.push(`外注で1週短くした。コイン残り${after.coins}枚。`)
+  if (joy(before) !== joy(after)) out.push(`喜び ♥${joy(before)}→${joy(after)}`)
+  const built = finished(after).filter((card) => before.cards[card.id]?.status !== 'done')
+  if (built.length) out.push(`${built.map((card) => `「${cardOf(card.id).name}」`).join('')}が完成。`)
+  return out.join(' ')
+}
 function send(action) {
   const next = applyAction(game, action)
-  ui.error = next.error ?? ''
+  ui.note = next.error ?? tell(game, next)
   if (!next.error) game = next
   return !next.error
 }
-function begin(seed) {
-  game = createGame({ seed })
-  ui = { seed, selected: null, weekStart: null, error: '' }
-}
 const newWeek = () => { ui.selected = null; ui.weekStart = game; render(); window.scrollTo(0, 0) }
-const fresh = () => begin(crypto.getRandomValues(new Uint32Array(1))[0])
-
 const handlers = {
-  start: () => { fresh(); newWeek() }, again: () => { fresh(); newWeek() }, retry: () => { begin(ui.seed); newWeek() },
+  go: (d) => { ui = { at: Number(d.at), selected: null, role: 0, weekStart: null, note: '' }; game = createGame({ seed: CASES[ui.at] }); newWeek() },
+  home: () => { game = null; ui.at = Math.max(0, CASES.findIndex((_, i) => !cleared.includes(i))); window.scrollTo(0, 0) },
   toggle: (d) => { if (send({ type: 'TOGGLE_FIRST', id: d.id })) ui.selected = null },
-  select: (d) => { ui.selected = ui.selected === d.id ? null : d.id },
+  select: (d) => {
+    const role = Number(d.role ?? ui.role)
+    const close = ui.selected === d.id && ui.role === role
+    ui.selected = close ? null : d.id
+    ui.role = role
+  },
   promise: () => { if (send({ type: 'PROMISE' })) newWeek() },
-  accept: () => { if (send({ type: 'ACCEPT' })) ui.selected = null },
+  accept: () => { if (send({ type: 'ACCEPT' })) { ui.selected = null; if (lateText(game)) ui.note = '' } },
   decline: () => { send({ type: 'DECLINE' }) },
   first: (d) => { if (send({ type: 'FIRST', id: d.id })) ui.selected = null },
-  shorten: (d) => { if (send({ type: 'SHORTEN', id: d.id, way: d.way })) ui.selected = null },
+  shorten: (d) => { if (send({ type: 'SHORTEN', id: d.id, way: d.way, role: Number(d.role) })) ui.selected = null },
   drop: (d) => { if (send({ type: 'DROP', id: d.id })) ui.selected = null },
-  undo: () => { game = ui.weekStart; ui.selected = null; ui.error = '' },
-  next: () => { if (send({ type: 'NEXT_WEEK' })) newWeek() },
+  undo: () => { game = ui.weekStart; ui.selected = null; ui.note = '' },
+  next: () => {
+    if (!send({ type: 'NEXT_WEEK' })) return
+    if (result(game)?.team && !cleared.includes(ui.at)) {
+      cleared.push(ui.at)
+      try { localStorage.setItem('more-cleared', JSON.stringify(cleared)) } catch { /* 記録なしでも続けられる */ }
+    }
+    newWeek()
+  },
 }
 app.addEventListener('click', (event) => {
   const target = event.target.closest('[data-act]')
@@ -239,7 +288,7 @@ app.addEventListener('click', (event) => {
   handlers[target.dataset.act](target.dataset)
   render()
 })
-const boot = (data) => { if (data?.ui) ({ game, ui } = data); render() }
+const boot = (data) => { if (data?.ui && 'at' in data.ui) ({ game, ui } = data); render() }
 window.claude?.hot?.snapshot?.(() => ({ game, ui }))
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot)
 else boot(window.claude?.hot?.data ?? {})
